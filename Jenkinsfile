@@ -83,13 +83,13 @@ pipeline {
             }
         }
 
-        stage('Test PROD') {
-            steps {
-                bat '''
-                powershell -Command "$r=Invoke-RestMethod http://localhost:3003/health; if ($r.status -ne 'UP') { exit 1 }"
-                '''
-            }
-        }
+       stage('Test PROD') {
+    steps {
+        bat '''
+        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3003/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
+        '''
+    }
+}
     }
 
     post {
