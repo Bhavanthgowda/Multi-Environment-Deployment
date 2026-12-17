@@ -40,9 +40,8 @@ pipeline {
 
         stage('Test DEV') {
     steps {
-        bat '''
-        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3001/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
-        '''
+        echo 'Running Postman API tests on DEV...'
+        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3001"'
     }
 }
 
@@ -59,9 +58,8 @@ pipeline {
 
         stage('Test TEST') {
     steps {
-        bat '''
-        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3002/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
-        '''
+        echo 'Running Postman API tests on TEST...'
+        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3002"'
     }
 }
 
@@ -85,9 +83,8 @@ pipeline {
 
        stage('Test PROD') {
     steps {
-        bat '''
-        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3003/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
-        '''
+        echo 'Running Postman API tests on PROD...'
+        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3003"'
     }
 }
     }
