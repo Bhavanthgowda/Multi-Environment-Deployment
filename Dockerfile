@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 
 RUN npm install --omit=dev
-//done
+
 COPY . .
 
 EXPOSE 3000
