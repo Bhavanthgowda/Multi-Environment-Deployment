@@ -2,12 +2,19 @@
 pipeline {
     agent any
 
+    // Automatic GitHub triggers
+    triggers {
+        pollSCM('H/2 * * * *')
+        githubPush()
+    }
+
     environment {
         IMAGE = "student-management:${BUILD_NUMBER}"
     }
 
     stages {
 
+        // 1. Checkout source code
         stage('Checkout') {
             steps {
                 echo 'Downloading project from GitHub...'
@@ -15,18 +22,23 @@ pipeline {
             }
         }
 
+        // 2. Install dependencies
         stage('Install Dependencies') {
             steps {
+                echo 'Installing Node.js dependencies...'
                 bat 'npm install'
             }
         }
 
+        // 3. Build Docker image
         stage('Build Docker Image') {
             steps {
+                echo 'Building Docker image...'
                 bat 'docker build -t %IMAGE% .'
             }
         }
 
+        // 4. Deploy Development
         stage('Deploy DEV') {
             steps {
                 echo 'Deploying to Development...'
@@ -38,13 +50,16 @@ pipeline {
             }
         }
 
+        // 5. Test Development using Postman/Newman
         stage('Test DEV') {
-    steps {
-        echo 'Running Postman API tests on DEV...'
-        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3001"'
-    }
-}
+            steps {
+                echo 'Running Postman API tests on DEV...'
 
+                bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3001"'
+            }
+        }
+
+        // 6. Deploy Testing
         stage('Deploy TEST') {
             steps {
                 echo 'Deploying to Testing...'
@@ -56,13 +71,16 @@ pipeline {
             }
         }
 
+        // 7. Test Testing using Postman/Newman
         stage('Test TEST') {
-    steps {
-        echo 'Running Postman API tests on TEST...'
-        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3002"'
-    }
-}
+            steps {
+                echo 'Running Postman API tests on TEST...'
 
+                bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3002"'
+            }
+        }
+
+        // 8. Production approval
         stage('Production Approval') {
             steps {
                 input message: 'DEV and TEST passed. Approve production deployment?',
@@ -70,6 +88,7 @@ pipeline {
             }
         }
 
+        // 9. Deploy Production
         stage('Deploy PROD') {
             steps {
                 echo 'Deploying to Production...'
@@ -81,21 +100,27 @@ pipeline {
             }
         }
 
-       stage('Test PROD') {
-    steps {
-        echo 'Running Postman API tests on PROD...'
-        bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3003"'
-    }
-}
+        // 10. Test Production using Postman/Newman
+        stage('Test PROD') {
+            steps {
+                echo 'Running Postman API tests on PROD...'
+
+                bat 'npx newman run tests/student-api.json --env-var "baseUrl=http://localhost:3003"'
+            }
+        }
     }
 
     post {
         success {
-            echo 'All environments deployed successfully!'
+            echo 'SUCCESS: All environments deployed and API tests passed!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Jenkins console output.'
+            echo 'FAILURE: Pipeline failed. Check Jenkins Console Output.'
+        }
+
+        always {
+            echo 'Multi-Environment Deployment Pipeline execution completed.'
         }
     }
 }
