@@ -39,12 +39,12 @@ pipeline {
         }
 
         stage('Test DEV') {
-            steps {
-                bat '''
-                powershell -Command "$r=Invoke-RestMethod http://localhost:3001/health; if ($r.status -ne 'UP') { exit 1 }"
-                '''
-            }
-        }
+    steps {
+        bat '''
+        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3001/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
+        '''
+    }
+}
 
         stage('Deploy TEST') {
             steps {
@@ -58,12 +58,12 @@ pipeline {
         }
 
         stage('Test TEST') {
-            steps {
-                bat '''
-                powershell -Command "$r=Invoke-RestMethod http://localhost:3002/health; if ($r.status -ne 'UP') { exit 1 }"
-                '''
-            }
-        }
+    steps {
+        bat '''
+        powershell -Command "$ok=$false; for ($i=1; $i -le 10; $i++) { try { $r=Invoke-RestMethod http://localhost:3002/health -TimeoutSec 5; if ($r.status -eq 'UP') { $ok=$true; break } } catch { Start-Sleep -Seconds 3 } }; if (-not $ok) { exit 1 }"
+        '''
+    }
+}
 
         stage('Production Approval') {
             steps {
