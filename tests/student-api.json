@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Student Management System - CI/CD Tests",
-    "description": "Automated frontend and API tests for DEV, TEST and PROD. Covers student CRUD, attendance, marks, fees, reports and timetable.",
+    "description": "Automated frontend and API tests for DEV, TEST and PROD.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -21,14 +21,418 @@
   "item": [
     {
       "name": "01 - Health Check",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/health"
-      },
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
+              "pm.test('Health returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Application is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "02 - Homepage",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Homepage loads', () => pm.response.to.have.status(200));",
+              "pm.test('CampusFlow content exists', () => pm.expect(pm.response.text()).to.include('CampusFlow'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/"
+      }
+    },
+    {
+      "name": "03 - CSS file",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('CSS loads', () => pm.response.to.have.status(200));",
+              "pm.test('CSS is not empty', () => pm.expect(pm.response.text().length).to.be.above(100));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/style.css"
+      }
+    },
+    {
+      "name": "04 - Frontend JavaScript",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('JavaScript loads', () => pm.response.to.have.status(200));",
+              "pm.test('JavaScript is not empty', () => pm.expect(pm.response.text().length).to.be.above(100));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/script.js"
+      }
+    },
+    {
+      "name": "05 - Environment Configuration",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Config returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Environment matches this deployment', () => { const d=pm.response.json(); pm.expect(d.environment).to.eql(pm.variables.get('expectedEnvironment')); pm.expect(d.dataProfile).to.eql(pm.variables.get('expectedEnvironment')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/config"
+      }
+    },
+    {
+      "name": "06 - Dashboard Statistics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Dashboard returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Dashboard statistics exist', () => { const d=pm.response.json(); pm.expect(d.totalStudents).to.be.above(0); pm.expect(d).to.have.property('averageAttendance'); pm.expect(d).to.have.property('pendingFees'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/dashboard"
+      }
+    },
+    {
+      "name": "07 - Get All Students",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Student list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Student list is a non-empty array', () => { const d=pm.response.json(); pm.expect(d).to.be.an('array'); pm.expect(d.length).to.be.above(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/students"
+      }
+    },
+    {
+      "name": "08 - Create Temporary Student",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testUsn', 'JENKINS-' + Date.now());",
+              "pm.collectionVariables.set('testDate', new Date().toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Student created with 201', () => pm.response.to.have.status(201));",
+              "const d=pm.response.json();",
+              "pm.test('Student details are correct', () => { pm.expect(d.student).to.exist; pm.expect(d.student.name).to.eql('Jenkins Demo Student'); pm.expect(d.student.usn).to.eql(pm.collectionVariables.get('testUsn')); });",
+              "pm.collectionVariables.set('studentId', String(d.student.id));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jenkins Demo Student\",\n  \"usn\": \"{{testUsn}}\",\n  \"department\": \"CSE\",\n  \"semester\": 4,\n  \"email\": \"jenkins-test@college.edu\",\n  \"phone\": \"9876543210\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09 - Get Created Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Student details return 200', () => pm.response.to.have.status(200));",
+              "pm.test('Student name is correct', () => pm.expect(pm.response.json().name).to.eql('Jenkins Demo Student')); "
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/students/{{studentId}}"
+      }
+    },
+    {
+      "name": "10 - Update Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Student update returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Student name was updated', () => pm.expect(pm.response.json().student.name).to.eql('Jenkins Demo Student Updated'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/students/{{studentId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jenkins Demo Student Updated\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11 - Record Attendance",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Attendance created', () => pm.response.to.have.status(201));",
+              "pm.test('Attendance is Present', () => pm.expect(pm.response.json().attendance.status).to.eql('Present'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/attendance",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"subject\": \"Jenkins Pipeline Test\",\n  \"date\": \"{{testDate}}\",\n  \"status\": \"Present\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12 - Enter Marks",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Marks saved', () => pm.response.to.have.status(201));",
+              "pm.test('Marks total is 85', () => pm.expect(pm.response.json().marks.total).to.eql(85));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/marks",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"subject\": \"Jenkins Pipeline Test\",\n  \"internal\": 35,\n  \"external\": 50\n}"
+        }
+      }
+    },
+    {
+      "name": "13 - Record Fee Payment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Fee payment recorded', () => pm.response.to.have.status(201));",
+              "pm.test('Payment amount is 1000', () => pm.expect(pm.response.json().fee.paid).to.eql(1000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/fees/payment",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"amount\": 1000,\n  \"method\": \"UPI\"\n}"
+        }
+      }
+    },
+    {
+      "name": "14 - Performance Report",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Performance report loads', () => pm.response.to.have.status(200));",
+              "pm.test('Test student report has expected values', () => { const d=pm.response.json(); const s=d.find(x => String(x.id)===String(pm.collectionVariables.get('studentId'))); pm.expect(s).to.exist; pm.expect(s.averageMarks).to.eql(85); pm.expect(s.attendance).to.eql(100); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reports/performance"
+      }
+    },
+    {
+      "name": "15 - Fee Records",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Fee records load', () => pm.response.to.have.status(200));",
+              "pm.test('Fee records are an array', () => pm.expect(pm.response.json()).to.be.an('array')); "
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/fees"
+      }
+    },
+    {
+      "name": "16 - Timetable",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Timetable loads', () => pm.response.to.have.status(200));",
+              "pm.test('Timetable has entries', () => pm.expect(pm.response.json().length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/timetable"
+      }
+    },
+    {
+      "name": "17 - Delete Temporary Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Temporary student deleted', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/students/{{studentId}}"
+      }
+    },
+    {
+      "name": "18 - Verify Student Deletion",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deleted student returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/students/{{studentId}}"
+      }
+    }
+  ]
+}
