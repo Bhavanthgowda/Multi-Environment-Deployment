@@ -1,19 +1,15 @@
 {
-  "name": "multi-environment-deployment",
+  "name": "multi-environment-student-management",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Student Management System with Jenkins multi-environment deployment",
+  "main": "app.js",
   "scripts": {
     "start": "node app.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^4.21.2"
   },
   "devDependencies": {
-    "newman": "^6.2.3"
+    "newman": "^6.2.1"
   }
 }
